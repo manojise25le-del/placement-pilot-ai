@@ -166,6 +166,12 @@ Your browser will open automatically at `http://localhost:8501`.
 python -m pytest -v
 ```
 
+### Optional: Deploy Free Public Web Link (Streamlit Community Cloud)
+This repository is hosted at https://github.com/manojise25le-del/placement-pilot-ai with `app.py` and `requirements.txt` at the root:
+1. Open [share.streamlit.io](https://share.streamlit.io/) and sign in with your GitHub account.
+2. Click **Create app → Deploy a public app from GitHub** and select `manojise25le-del/placement-pilot-ai` (`branch: main`, `Main file path: app.py`).
+3. *(Optional)* Under **Advanced settings → Secrets**, paste `GEMINI_API_KEY` or `GROQ_API_KEY`, then click **Deploy**.
+
 ---
 
 ## Database Schema (SQLite)

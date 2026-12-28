@@ -31,10 +31,11 @@ def test_full_streamlit_user_journey(tmp_path: Path, monkeypatch) -> None:
     assert not at.exception
     assert at.session_state["student"]["email"] == "demo.student@placementpilot.ai"
 
-    # Dashboard -> Start Mock Interview
-    start_btn = next(b for b in at.button if "Start Mock Interview" in b.label)
-    start_btn.click().run()
+    # Dashboard -> navigate via top nav_control to Mock Interview (verifies widget state sync)
+    nav_widget = next(b for b in at.button_group if b.key == "nav_control")
+    nav_widget.set_value("Mock Interview").run()
     assert not at.exception
+    assert at.session_state["current_page"] == "Mock Interview"
 
     # Mock Interview Setup -> launch 3-question interview
     q_count_box = next(sb for sb in at.selectbox if sb.label == "Questions")
@@ -44,7 +45,7 @@ def test_full_streamlit_user_journey(tmp_path: Path, monkeypatch) -> None:
     assert not at.exception
     assert "active_interview" in at.session_state
 
-    # Submit answer to Question 1
+    # Answer Question 1
     at.text_area[0].set_value(
         "ArrayList uses a dynamic array for fast O(1) lookup while LinkedList uses nodes."
     ).run()
@@ -69,20 +70,22 @@ def test_full_streamlit_user_journey(tmp_path: Path, monkeypatch) -> None:
     submit_btn2.click().run()
     assert not at.exception
 
-    # Finish interview -> Interview Results page
+    # Finish interview -> verify BOTH current_page AND nav_control switched to Interview Results
     finish_btn = next(
         b for b in at.button if "Finish" in b.label or "Complete" in b.label
     )
     finish_btn.click().run()
     assert not at.exception
     assert at.session_state["current_page"] == "Interview Results"
+    assert at.session_state["nav_control"] == "Interview Results"
     assert "Overall Score" in "\n".join(m.value for m in at.markdown)
     assert len(at.expander) >= 2
 
-    # Switch to Performance page
-    at.session_state["current_page"] = "Performance"
-    at.run()
+    # Switch to Performance page via nav_control
+    nav_widget2 = next(b for b in at.button_group if b.key == "nav_control")
+    nav_widget2.set_value("Performance").run()
     assert not at.exception
+    assert at.session_state["current_page"] == "Performance"
     assert len(at.dataframe) >= 1
 
 

@@ -49,17 +49,23 @@ def _render_navigation(student: dict):
             )
 
         with col_nav:
+            if st.session_state.get("_nav_synced_page") != current_page:
+                st.session_state["nav_control"] = current_page
+                st.session_state["_nav_synced_page"] = current_page
+
             selected = st.segmented_control(
                 "Navigation",
                 options=PAGES,
-                default=current_page,
+                key="nav_control",
                 selection_mode="single",
                 label_visibility="collapsed",
             )
             if not selected:
+                st.session_state["nav_control"] = current_page
                 selected = current_page
             if selected != current_page:
                 st.session_state["current_page"] = selected
+                st.session_state["_nav_synced_page"] = selected
                 st.rerun()
 
         with col_account:
@@ -94,6 +100,13 @@ def _render_navigation(student: dict):
                     value=st.session_state.get("runtime_groq_key", ""),
                     placeholder="Uses .env if empty",
                 )
+
+                active_preview = resolve_ai_config(
+                    preferred_provider=st.session_state.get("pref_provider"),
+                    runtime_gemini_key=st.session_state.get("runtime_gemini_key"),
+                    runtime_groq_key=st.session_state.get("runtime_groq_key"),
+                )
+                st.caption(f"Active engine: **{active_preview.mode_label}**")
 
                 st.divider()
                 if st.button("Sign Out", type="secondary", width="stretch"):

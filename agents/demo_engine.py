@@ -308,6 +308,22 @@ def demo_response_evaluation_agent(
     words = re.findall(r"[a-zA-Z0-9_]+", cleaned)
     word_count = len(words)
 
+    if cleaned.lower() == "skipped by candidate.":
+        return AnswerEvaluation(
+            technical_score=0.0,
+            conceptual_score=0.0,
+            clarity_score=0.0,
+            overall_score=0.0,
+            mistake_explanation=(
+                "This question was skipped. Review the key expected concepts and model answer below "
+                f"before your next mock interview: {expected_points}"
+            ),
+            suggested_answer=sample_answer,
+            followup_needed=False,
+            followup_question="",
+            evaluator_notes="Question skipped by candidate.",
+        )
+
     # Handle blank / "don't know" answers honestly
     dont_know_phrases = ["don't know", "dont know", "no idea", "not sure", "skip", "pass"]
     if word_count < 4 or any(phrase in cleaned.lower() for phrase in dont_know_phrases) and word_count < 14:

@@ -7,6 +7,7 @@ import streamlit as st
 
 from agents.interview_agents import AGENT_ROSTER
 from database.repository import (
+    delete_session_if_empty,
     get_all_companies,
     get_student_performance_stats,
     get_student_sessions,
@@ -75,6 +76,26 @@ def render_dashboard_page(student: dict, ai_mode_label: str) -> None:
     with k4:
         render_kpi_card("Progress", delta_label, "Latest vs first round", accent="#D97706", value_color=delta_color)
 
+    # Active paused interview banner if one is in progress
+    active_iv = st.session_state.get("active_interview")
+    if active_iv:
+        with st.container(border=True):
+            a_msg, a_res, a_dis = st.columns([2.4, 0.9, 0.9], vertical_alignment="center")
+            with a_msg:
+                st.write(
+                    f"**Paused Interview:** {active_iv['company_name']} ({active_iv['job_role']}) — "
+                    f"Question {active_iv['current_index'] + 1} of {len(active_iv['questions'])}"
+                )
+            with a_res:
+                if st.button("Resume →", type="primary", key="dash_resume_iv", width="stretch"):
+                    st.session_state["current_page"] = "Mock Interview"
+                    st.rerun()
+            with a_dis:
+                if st.button("Discard", type="secondary", key="dash_discard_iv", width="stretch"):
+                    delete_session_if_empty(active_iv["session_id"])
+                    st.session_state.pop("active_interview", None)
+                    st.rerun()
+
     # Quick Start by Company Pills
     with st.container(border=True):
         st.markdown("**Quick Start by Company** — Click a company to start setup:")
@@ -86,6 +107,9 @@ def render_dashboard_page(student: dict, ai_mode_label: str) -> None:
             label_visibility="collapsed",
         )
         if picked:
+            if active_iv:
+                delete_session_if_empty(active_iv["session_id"])
+                st.session_state.pop("active_interview", None)
             st.session_state["preselected_company"] = picked
             st.session_state["current_page"] = "Mock Interview"
             st.rerun()

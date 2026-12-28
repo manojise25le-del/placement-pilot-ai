@@ -271,6 +271,21 @@ def create_interview_session(
         return int(cursor.lastrowid)
 
 
+def delete_session_if_empty(
+    session_id: int,
+    db_path: Optional[Path] = None,
+) -> None:
+    """Remove an abandoned in-progress session when zero answers were recorded."""
+    with get_connection(db_path) as conn:
+        conn.execute(
+            """
+            DELETE FROM interview_sessions
+            WHERE id = ? AND status = 'in_progress' AND answered_questions = 0
+            """,
+            (session_id,),
+        )
+
+
 def get_session_by_id(
     session_id: int,
     db_path: Optional[Path] = None,

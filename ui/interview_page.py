@@ -12,6 +12,7 @@ from agents.llm_provider import AIConfig
 from database.repository import (
     complete_interview_session,
     create_interview_session,
+    delete_session_if_empty,
     get_all_companies,
     get_company_by_name,
     get_session_by_id,
@@ -264,6 +265,7 @@ def _render_live_interview_screen(
             cancel_clicked = st.button("Cancel", type="secondary", width="stretch")
 
         if cancel_clicked:
+            delete_session_if_empty(session_id)
             st.session_state.pop("active_interview", None)
             st.rerun()
 

@@ -359,6 +359,56 @@ QUESTIONS = [
         "expected_points": "Situation, Task, Action (proactive ownership without waiting to be asked), Result (measurable impact or prevented failure).",
         "sample_answer": "Situation: During our semester project demo prep, I noticed our teammates' form validation wasn't handling empty spaces or duplicate emails. Task: Even though I only owned the PDF module, I didn't want our team demo to fail. Action: I added centralized input checks, wrote quick tests, and walked the team through it. Result: Our live demo ran with zero crashes and earned full marks.",
     },
+    {
+        "company_name": "Cognizant",
+        "role": "General",
+        "difficulty": "Easy",
+        "interview_type": "HR",
+        "topic": "Behavioral / HR",
+        "question_text": "What are your top technical strengths and one area you are currently working to improve?",
+        "expected_points": "Honest core strength backed by a project example, plus a constructive growth area with concrete steps being taken to improve.",
+        "sample_answer": "My main strength is backend problem-solving in Python and SQL—I enjoy structuring clean databases and debugging API logic. One area I am actively improving is timed algorithmic coding speed, which I practice daily by solving medium array and tree problems.",
+    },
+    {
+        "company_name": "Zoho",
+        "role": "General",
+        "difficulty": "Medium",
+        "interview_type": "HR",
+        "topic": "Behavioral / HR",
+        "question_text": "Why do you prefer building software products, and how do you approach learning an unfamiliar technology quickly?",
+        "expected_points": "Curiosity for end-to-end engineering, structured learning (official docs, small prototype, debugging), ownership mindset.",
+        "sample_answer": "I enjoy seeing real users interact with features I build, from UI to database. When learning a new framework, I read the official quickstart, build a tiny working prototype in an hour, and test edge cases so I understand how it works under the hood.",
+    },
+    {
+        "company_name": "General",
+        "role": "General",
+        "difficulty": "Medium",
+        "interview_type": "HR",
+        "topic": "Career & Teamwork",
+        "question_text": "Where do you see yourself in the next two to three years as a software engineer?",
+        "expected_points": "Focus on mastering fundamentals, writing reliable production code, collaborating in agile teams, and taking feature ownership.",
+        "sample_answer": "In the next two to three years, I want to grow into a dependable full-stack or backend engineer who writes clean, tested code, learns system scalability from senior mentors, and takes end-to-end ownership of key product modules.",
+    },
+    {
+        "company_name": "General",
+        "role": "Python Developer",
+        "difficulty": "Easy",
+        "interview_type": "Technical",
+        "topic": "Python Core",
+        "question_text": "What are list comprehensions and dictionary comprehensions in Python, and when should you avoid overly complex ones?",
+        "expected_points": "Concise syntax for transforming/filtering iterables faster than manual append loops; avoid deeply nested comprehensions that hurt readability.",
+        "sample_answer": "List and dictionary comprehensions let you build new collections in one readable line, such as `[x * x for x in nums if x > 0]`. They are cleaner and often faster than manual loops, though if multiple nested loops or complex conditions reduce readability, a standard loop or helper function is better.",
+    },
+    {
+        "company_name": "General",
+        "role": "Java Developer",
+        "difficulty": "Easy",
+        "interview_type": "Technical",
+        "topic": "Java Basics",
+        "question_text": "What is the difference between `final`, `finally`, and `finalize` in Java?",
+        "expected_points": "`final` restricts variables/methods/classes from modification/override/inheritance; `finally` block always executes after try-catch for cleanup; `finalize` is deprecated GC hook.",
+        "sample_answer": "`final` makes a variable constant, prevents a method from being overridden, or stops a class from being inherited. `finally` is an exception-handling block that always runs after `try`/`catch` for resource cleanup. `finalize()` was a legacy garbage-collector callback that is now deprecated in modern Java.",
+    },
 ]
 
 
@@ -388,31 +438,35 @@ def seed_database(db_path: Optional[Path] = None, include_demo_student: bool = T
         company_rows = conn.execute("SELECT id, name FROM companies").fetchall()
         company_id_map = {row["name"].lower(): row["id"] for row in company_rows}
 
-        existing_count = conn.execute("SELECT COUNT(*) FROM questions").fetchone()[0]
-        if existing_count == 0:
-            for q in QUESTIONS:
-                cid = company_id_map.get(q["company_name"].lower())
-                conn.execute(
-                    """
-                    INSERT INTO questions (
-                        company_id, company_name, role, difficulty,
-                        interview_type, topic, question_text,
-                        expected_points, sample_answer
-                    )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        cid,
-                        q["company_name"],
-                        q["role"],
-                        q["difficulty"],
-                        q["interview_type"],
-                        q["topic"],
-                        q["question_text"],
-                        q["expected_points"],
-                        q["sample_answer"],
-                    ),
+        existing_texts = {
+            row["question_text"]
+            for row in conn.execute("SELECT question_text FROM questions").fetchall()
+        }
+        for q in QUESTIONS:
+            if q["question_text"] in existing_texts:
+                continue
+            cid = company_id_map.get(q["company_name"].lower())
+            conn.execute(
+                """
+                INSERT INTO questions (
+                    company_id, company_name, role, difficulty,
+                    interview_type, topic, question_text,
+                    expected_points, sample_answer
                 )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    cid,
+                    q["company_name"],
+                    q["role"],
+                    q["difficulty"],
+                    q["interview_type"],
+                    q["topic"],
+                    q["question_text"],
+                    q["expected_points"],
+                    q["sample_answer"],
+                ),
+            )
 
     if include_demo_student:
         demo_email = "demo.student@placementpilot.ai"

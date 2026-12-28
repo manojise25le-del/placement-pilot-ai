@@ -167,3 +167,27 @@ def test_end_to_end_seven_agent_demo_pipeline(tmp_path: Path, monkeypatch) -> No
 
     save_feedback_report(session_id, student["id"], post.feedback.model_dump(), db_path=test_db)
     complete_interview_session(session_id, post.performance_summary.model_dump(), db_path=test_db)
+
+    # Verify skipped answer scores 0.0 and 7-question HR mode has 7 distinct questions
+    skipped_eval, _ = orchestrator.evaluate_answer(
+        company_name="Zoho",
+        job_role="Python Developer",
+        question_text="Tell me about yourself.",
+        expected_points="Background and project experience.",
+        sample_answer="Sample HR answer.",
+        question_category="HR",
+        student_answer="Skipped by candidate.",
+        is_followup=False,
+    )
+    assert skipped_eval.overall_score == 0.0
+    assert skipped_eval.followup_needed is False
+
+    hr_plan = orchestrator.prepare_interview(
+        student=student,
+        company_name="Zoho",
+        job_role="Python Developer",
+        difficulty="Medium",
+        interview_type="HR",
+        num_questions=7,
+    )
+    assert len(hr_plan.interview_plan.questions) == 7
