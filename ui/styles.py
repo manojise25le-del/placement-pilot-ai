@@ -18,7 +18,7 @@ def inject_custom_css() -> None:
             color: #0F172A;
         }
         .block-container {
-            padding-top: 1.4rem;
+            padding-top: 3.1rem;
             padding-bottom: 2.5rem;
             max-width: 1100px;
         }
