@@ -32,14 +32,14 @@ def test_full_streamlit_user_journey(tmp_path: Path, monkeypatch) -> None:
     assert at.session_state["student"]["email"] == "demo.student@placementpilot.ai"
 
     # Dashboard -> Start Mock Interview
-    start_btn = next(b for b in at.button if b.label == "Start Mock Interview")
+    start_btn = next(b for b in at.button if "Start Mock Interview" in b.label)
     start_btn.click().run()
     assert not at.exception
 
     # Mock Interview Setup -> launch 3-question interview
     q_count_box = next(sb for sb in at.selectbox if sb.label == "Questions")
     q_count_box.set_value(3).run()
-    launch_btn = next(b for b in at.button if b.label == "Start Mock Interview")
+    launch_btn = next(b for b in at.button if b.label.startswith("Start ") and "Mock Interview" in b.label)
     launch_btn.click().run()
     assert not at.exception
     assert "active_interview" in at.session_state
@@ -76,7 +76,7 @@ def test_full_streamlit_user_journey(tmp_path: Path, monkeypatch) -> None:
     finish_btn.click().run()
     assert not at.exception
     assert at.session_state["current_page"] == "Interview Results"
-    assert len(at.metric) >= 4
+    assert "Overall Score" in "\n".join(m.value for m in at.markdown)
     assert len(at.expander) >= 2
 
     # Switch to Performance page

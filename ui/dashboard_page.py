@@ -2,37 +2,93 @@
 Student Dashboard page for PlacementPilot AI.
 """
 
+from html import escape
 import streamlit as st
 
 from agents.interview_agents import AGENT_ROSTER
 from database.repository import (
+    get_all_companies,
     get_student_performance_stats,
     get_student_sessions,
     update_student_profile,
 )
+from ui.styles import render_kpi_card
+
+
+def _readiness_label(stats: dict) -> str:
+    if stats["total_interviews"] == 0:
+        return "Ready to Start"
+    avg = stats["avg_overall"]
+    if avg >= 7.0:
+        return "Placement Ready"
+    if avg >= 5.0:
+        return "Developing"
+    return "Needs Practice"
 
 
 def render_dashboard_page(student: dict, ai_mode_label: str) -> None:
-    """Render the Student Dashboard using clean native Streamlit components."""
-    head_left, head_right = st.columns([2.6, 1.0], vertical_alignment="center")
-    with head_left:
-        st.subheader(f"Welcome, {student['name']}")
-        st.caption(f"{student['branch']} • {student['academic_year']} • AI Mode: {ai_mode_label}")
-    with head_right:
-        if st.button("Start Mock Interview", type="primary", width="stretch"):
-            st.session_state["current_page"] = "Mock Interview"
-            st.rerun()
-
+    """Render a clean, polished Student Dashboard."""
     stats = get_student_performance_stats(student["id"])
     recent_sessions = get_student_sessions(student["id"], completed_only=True)
+    readiness = _readiness_label(stats)
 
-    # Clean native metric strip
+    # Clean Blue Welcome Card with direct Start CTA
+    with st.container(key="pp_welcome_card"):
+        w_left, w_right = st.columns([2.3, 1.0], vertical_alignment="center")
+        with w_left:
+            st.markdown(
+                f"""
+                <h2 style="margin:0;font-size:1.5rem;font-weight:700;">
+                    Welcome back, {escape(student['name'])}
+                </h2>
+                <p style="margin:0.3rem 0 0 0;font-size:0.9rem;color:#DBEAFE;">
+                    {escape(student['branch'])} • {escape(student['academic_year'])} •
+                    Readiness: <strong>{escape(readiness)}</strong> • Mode: {escape(ai_mode_label)}
+                </p>
+                """,
+                unsafe_allow_html=True,
+            )
+        with w_right:
+            if st.button("Start Mock Interview →", key="dash_start_btn", width="stretch"):
+                st.session_state["current_page"] = "Mock Interview"
+                st.rerun()
+
+    # 4 Top-Accented KPI Cards
+    company_scores = stats.get("company_scores", [])
+    top_company = company_scores[0]["company_name"] if company_scores else "—"
+    top_sub = (
+        f"Avg {company_scores[0]['avg_score']:.1f}/10"
+        if company_scores
+        else "No sessions yet"
+    )
+    delta = stats["improvement_delta"]
+    delta_label = f"{delta:+.1f} pts" if stats["total_interviews"] > 1 else "Baseline"
+    delta_color = "#059669" if delta > 0 else "#0F172A"
+
     k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Completed Interviews", stats["total_interviews"], border=True)
-    k2.metric("Average Score", f"{stats['avg_overall']:.1f} / 10", border=True)
-    k3.metric("Best Score", f"{stats['best_score']:.1f} / 10", border=True)
-    delta_label = f"{stats['improvement_delta']:+.1f} pts" if stats["total_interviews"] > 1 else "Baseline"
-    k4.metric("Progress", delta_label, border=True)
+    with k1:
+        render_kpi_card("Completed Interviews", str(stats["total_interviews"]), "Saved in SQLite", accent="#1D4ED8")
+    with k2:
+        render_kpi_card("Average Score", f"{stats['avg_overall']:.1f} / 10", f"Tech {stats['avg_technical']:.1f} • Clarity {stats['avg_clarity']:.1f}", accent="#2563EB")
+    with k3:
+        render_kpi_card("Top Company", top_company, top_sub, accent="#059669")
+    with k4:
+        render_kpi_card("Progress", delta_label, "Latest vs first round", accent="#D97706", value_color=delta_color)
+
+    # Quick Start by Company Pills
+    with st.container(border=True):
+        st.markdown("**Quick Start by Company** — Click a company to start setup:")
+        companies = [c["name"] for c in get_all_companies()] or ["TCS", "Infosys", "Wipro", "Accenture"]
+        picked = st.pills(
+            "Companies",
+            options=companies,
+            selection_mode="single",
+            label_visibility="collapsed",
+        )
+        if picked:
+            st.session_state["preselected_company"] = picked
+            st.session_state["current_page"] = "Mock Interview"
+            st.rerun()
 
     left_col, right_col = st.columns([1.45, 1.0])
 
@@ -40,7 +96,7 @@ def render_dashboard_page(student: dict, ai_mode_label: str) -> None:
         with st.container(border=True):
             st.markdown("#### Recent Interview Results")
             if not recent_sessions:
-                st.info("No completed interviews yet. Click **Start Mock Interview** above to begin.")
+                st.info("No completed interviews yet. Pick a company above or click **Start Mock Interview**.")
             else:
                 for sess in recent_sessions[:5]:
                     c_info, c_score, c_btn = st.columns([2.3, 0.9, 1.0], vertical_alignment="center")
@@ -48,7 +104,9 @@ def render_dashboard_page(student: dict, ai_mode_label: str) -> None:
                         st.write(f"**{sess['company_name']} — {sess['job_role']}**")
                         st.caption(f"{sess['difficulty']} • {sess['interview_type']} • {str(sess['started_at'])[:16]}")
                     with c_score:
-                        st.write(f"**{sess['overall_score']:.1f} / 10**")
+                        score_val = sess["overall_score"]
+                        cls = "pp-tag pp-tag-green" if score_val >= 7.0 else "pp-tag"
+                        st.markdown(f'<span class="{cls}">{score_val:.1f} / 10</span>', unsafe_allow_html=True)
                     with c_btn:
                         if st.button("View Report", key=f"dash_open_{sess['id']}", width="stretch"):
                             st.session_state["selected_report_session_id"] = sess["id"]
@@ -61,7 +119,9 @@ def render_dashboard_page(student: dict, ai_mode_label: str) -> None:
             st.markdown("#### Student Profile & Skills")
             st.write(f"**Email:** {student['email']}")
             st.write(f"**Experience:** {student['experience_level']}")
-            st.write(f"**Skills:** {student['skills']}")
+            skills_list = [s.strip() for s in student.get("skills", "").split(",") if s.strip()]
+            tags_html = "".join(f'<span class="pp-tag">{escape(s)}</span>' for s in skills_list)
+            st.markdown(f"<div style='margin-bottom:0.65rem;'>{tags_html}</div>", unsafe_allow_html=True)
 
             with st.expander("Update Skills & Profile"):
                 with st.form("edit_profile_form"):

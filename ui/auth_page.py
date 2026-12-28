@@ -9,12 +9,24 @@ from utils.auth import validate_registration
 
 
 def render_auth_page() -> None:
-    """Render a simple, clean Login and Registration page."""
-    _, center_col, _ = st.columns([1, 1.8, 1])
+    """Render a clean centered Login and Registration page."""
+    _, center_col, _ = st.columns([1, 1.85, 1])
 
     with center_col:
-        st.title("PlacementPilot AI")
-        st.caption("AI-Powered Company-Specific Mock Interview & Placement Preparation System")
+        st.markdown(
+            """
+            <div style="text-align:center;margin-bottom:1.1rem;">
+                <span class="pp-tag">AI Mock Interview System</span>
+                <h1 style="margin:0.35rem 0 0.25rem 0;font-size:1.9rem;color:#0F172A;">
+                    PlacementPilot AI
+                </h1>
+                <p style="margin:0;color:#64748B;font-size:0.95rem;">
+                    Company-specific interview practice, instant AI evaluation, and progress tracking.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
         with st.container(border=True):
             tab_login, tab_register = st.tabs(["Login", "Register"])

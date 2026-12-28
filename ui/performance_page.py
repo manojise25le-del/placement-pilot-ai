@@ -6,6 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from database.repository import get_student_performance_stats
+from ui.styles import render_kpi_card
 from utils.analytics import (
     build_company_comparison_chart,
     build_score_trend_chart,
@@ -42,12 +43,21 @@ def render_performance_page(student: dict) -> None:
             st.rerun()
         return
 
+    delta = stats["improvement_delta"]
+    delta_label = f"{delta:+.1f} pts" if stats["total_interviews"] > 1 else "Baseline"
+    delta_color = "#059669" if delta > 0 else "#0F172A"
+
     k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Completed Interviews", stats["total_interviews"], border=True)
-    k2.metric("Average Score", f"{stats['avg_overall']:.1f} / 10", border=True)
-    k3.metric("Best Score", f"{stats['best_score']:.1f} / 10", border=True)
-    delta_label = f"{stats['improvement_delta']:+.1f} pts" if stats["total_interviews"] > 1 else "Baseline"
-    k4.metric("Improvement", delta_label, border=True)
+    with k1:
+        render_kpi_card("Completed Interviews", str(stats["total_interviews"]), "Finished rounds", accent="#1D4ED8")
+    with k2:
+        render_kpi_card("Average Score", f"{stats['avg_overall']:.1f} / 10", "Overall average", accent="#2563EB")
+    with k3:
+        render_kpi_card("Best Score", f"{stats['best_score']:.1f} / 10", "Personal best", accent="#059669")
+    with k4:
+        render_kpi_card("Improvement", delta_label, "Latest vs first session", accent="#D97706", value_color=delta_color)
+
+    st.markdown("<div style='height:0.35rem;'></div>", unsafe_allow_html=True)
 
     c1, c2 = st.columns(2)
     with c1:

@@ -2,6 +2,7 @@
 Interview Setup and Live One-Question-at-a-Time Mock Interview page.
 """
 
+from html import escape
 import streamlit as st
 
 import config
@@ -72,19 +73,32 @@ def render_interview_page(student: dict, ai_config: AIConfig) -> None:
 
 
 def _render_setup_screen(student: dict, ai_config: AIConfig) -> None:
-    """Render simple company/role/difficulty setup form."""
+    """Render clean pill-and-dropdown setup form with company snapshot."""
     st.subheader("Mock Interview Setup")
-    st.caption(f"Configure your practice round • Active AI Mode: {ai_config.mode_label}")
+    st.caption(f"Configure your target interview • Active AI Mode: {ai_config.mode_label}")
 
     companies = get_all_companies()
     company_names = [c["name"] for c in companies] or ["TCS", "Infosys", "Wipro", "Accenture"]
+    preselected = st.session_state.pop("preselected_company", None)
+    default_company = preselected if preselected in company_names else company_names[0]
 
-    left_col, right_col = st.columns([1.3, 1.0])
+    left_col, right_col = st.columns([1.35, 1.0])
 
     with left_col:
         with st.container(border=True):
-            selected_company = st.selectbox("Target Company", company_names)
-            selected_role = st.selectbox("Job Role", config.JOB_ROLES)
+            selected_company = st.pills(
+                "Target Company",
+                options=company_names,
+                default=default_company,
+                selection_mode="single",
+            ) or default_company
+
+            selected_role = st.segmented_control(
+                "Job Role",
+                options=config.JOB_ROLES,
+                default=config.JOB_ROLES[0],
+                selection_mode="single",
+            ) or config.JOB_ROLES[0]
 
             c1, c2, c3 = st.columns(3)
             with c1:
@@ -94,7 +108,11 @@ def _render_setup_screen(student: dict, ai_config: AIConfig) -> None:
             with c3:
                 num_questions = st.selectbox("Questions", config.QUESTION_COUNT_OPTIONS, index=1)
 
-            start_clicked = st.button("Start Mock Interview", type="primary", width="stretch")
+            start_clicked = st.button(
+                f"Start {selected_company} Mock Interview →",
+                type="primary",
+                width="stretch",
+            )
 
         if start_clicked:
             with st.status("Preparing interview questions...", expanded=True) as status:
@@ -162,9 +180,9 @@ def _render_setup_screen(student: dict, ai_config: AIConfig) -> None:
     with right_col:
         company_info = get_company_by_name(selected_company) or {}
         with st.container(border=True):
-            st.markdown(f"#### {selected_company} Overview")
+            st.markdown(f"#### {selected_company} Hiring Focus")
             st.write(f"**Industry:** {company_info.get('industry', 'Technology')}")
-            st.write(f"**Hiring Focus:** {company_info.get('hiring_focus', 'Core CS fundamentals')}")
+            st.write(f"**Focus Areas:** {company_info.get('hiring_focus', 'Core CS fundamentals')}")
             st.write(f"**Interview Style:** {company_info.get('interview_style', 'Structured technical & HR')}")
             st.info(f"**Your Skills:** {student.get('skills', '')}")
 
@@ -206,16 +224,27 @@ def _render_live_interview_screen(
         st.write(f"**Interview Plan:** {active.get('plan_summary', '')}")
 
     turn = active["current_turn"]
+    label_tag = "Follow-Up Question" if is_followup else f"Question {idx + 1} of {total}"
+    tag_class = "pp-tag pp-tag-green" if is_followup else "pp-tag"
+    q_text = escape(turn.get("question_to_ask", current_q.question_text))
+    transition = escape(turn.get("interviewer_transition", ""))
+    tip = escape(turn.get("interviewer_tip", ""))
 
-    # Clean native Question Card
-    with st.container(border=True):
-        label_tag = "Follow-Up Question" if is_followup else f"Question {idx + 1} of {total}"
-        st.caption(f"{label_tag}  |  {current_q.topic}  |  {current_q.category} ({current_q.difficulty})")
-        if turn.get("interviewer_transition"):
-            st.write(f"*{turn['interviewer_transition']}*")
-        st.markdown(f"#### {turn.get('question_to_ask', current_q.question_text)}")
-        if turn.get("interviewer_tip"):
-            st.caption(f"Tip: {turn['interviewer_tip']}")
+    st.markdown(
+        f"""
+        <div class="pp-question-card">
+            <div style="margin-bottom:0.45rem;">
+                <span class="{tag_class}">{escape(label_tag)}</span>
+                <span class="pp-tag pp-tag-slate">{escape(current_q.topic)}</span>
+                <span class="pp-tag pp-tag-slate">{escape(current_q.category)} • {escape(current_q.difficulty)}</span>
+            </div>
+            <div style="font-size:0.9rem;color:#64748B;margin-bottom:0.35rem;">{transition}</div>
+            <div style="font-size:1.12rem;font-weight:600;color:#0F172A;line-height:1.5;">{q_text}</div>
+            <div style="font-size:0.83rem;color:#1D4ED8;margin-top:0.5rem;">Tip: {tip}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     if active["phase"] == "answering":
         answer_key = f"answer_box_{session_id}_{active['turn_counter']}"
@@ -281,7 +310,7 @@ def _render_live_interview_screen(
     else:
         ev = active["last_evaluation"] or {}
         with st.container(border=True):
-            st.markdown("#### Answer Evaluation")
+            st.markdown("#### Answer Evaluation (Agent 5)")
             m1, m2, m3, m4 = st.columns(4)
             m1.metric("Overall", f"{ev.get('overall_score', 0):.1f} / 10")
             m2.metric("Technical", f"{ev.get('technical_score', 0):.1f} / 10")

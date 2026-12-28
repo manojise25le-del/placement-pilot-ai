@@ -10,6 +10,7 @@ from database.repository import (
     get_session_qa_details,
     get_student_sessions,
 )
+from ui.styles import render_kpi_card
 from utils.pdf_report import generate_session_pdf
 
 
@@ -70,10 +71,16 @@ def render_results_page(student: dict) -> None:
     )
 
     k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Overall Score", f"{session['overall_score']:.1f} / 10", border=True)
-    k2.metric("Technical", f"{session['technical_avg']:.1f} / 10", border=True)
-    k3.metric("Conceptual", f"{session['conceptual_avg']:.1f} / 10", border=True)
-    k4.metric("Clarity", f"{session['clarity_avg']:.1f} / 10", border=True)
+    with k1:
+        render_kpi_card("Overall Score", f"{session['overall_score']:.1f} / 10", f"{len(qa_details)} responses", accent="#059669")
+    with k2:
+        render_kpi_card("Technical", f"{session['technical_avg']:.1f} / 10", "Accuracy & key concepts", accent="#1D4ED8")
+    with k3:
+        render_kpi_card("Conceptual", f"{session['conceptual_avg']:.1f} / 10", "Depth of understanding", accent="#2563EB")
+    with k4:
+        render_kpi_card("Clarity", f"{session['clarity_avg']:.1f} / 10", "Communication structure", accent="#D97706")
+
+    st.markdown("<div style='height:0.35rem;'></div>", unsafe_allow_html=True)
 
     perf = session.get("performance_summary") or {}
     if perf:

@@ -31,71 +31,76 @@ def _bootstrap_database() -> None:
 
 
 def _render_navigation(student: dict):
-    """Render a clean top navigation bar with page tabs and settings popover."""
+    """Render a clean white top navigation bar with page tabs and settings popover."""
     current_page = st.session_state.get("current_page", "Dashboard")
     if current_page not in PAGES:
         current_page = "Dashboard"
 
-    col_title, col_nav, col_account = st.columns([1.4, 2.7, 0.9], vertical_alignment="center")
-
-    with col_title:
-        st.markdown("### PlacementPilot AI")
-
-    with col_nav:
-        selected = st.segmented_control(
-            "Navigation",
-            options=PAGES,
-            default=current_page,
-            selection_mode="single",
-            label_visibility="collapsed",
+    with st.container(key="pp_topbar"):
+        col_title, col_nav, col_account = st.columns(
+            [1.35, 2.75, 0.9], vertical_alignment="center"
         )
-        if not selected:
-            selected = current_page
-        if selected != current_page:
-            st.session_state["current_page"] = selected
-            st.rerun()
 
-    with col_account:
-        with st.popover(student["name"].split()[0], width="stretch"):
-            st.write(f"**{student['name']}**")
-            st.caption(student["email"])
-            st.divider()
-
-            provider_choice = st.selectbox(
-                "AI Provider",
-                options=["auto", "gemini", "groq", "demo"],
-                index=["auto", "gemini", "groq", "demo"].index(
-                    st.session_state.get(
-                        "pref_provider",
-                        config.AI_PROVIDER
-                        if config.AI_PROVIDER in ["auto", "gemini", "groq", "demo"]
-                        else "auto",
-                    )
-                ),
-            )
-            st.session_state["pref_provider"] = provider_choice
-
-            st.session_state["runtime_gemini_key"] = st.text_input(
-                "Gemini API Key (optional)",
-                type="password",
-                value=st.session_state.get("runtime_gemini_key", ""),
-                placeholder="Uses .env if empty",
-            )
-            st.session_state["runtime_groq_key"] = st.text_input(
-                "Groq API Key (optional)",
-                type="password",
-                value=st.session_state.get("runtime_groq_key", ""),
-                placeholder="Uses .env if empty",
+        with col_title:
+            st.markdown(
+                "<div style='font-size:1.15rem;font-weight:700;color:#1D4ED8;'>"
+                "PlacementPilot AI</div>",
+                unsafe_allow_html=True,
             )
 
-            st.divider()
-            if st.button("Sign Out", type="secondary", width="stretch"):
-                st.session_state.pop("student", None)
-                st.session_state.pop("active_interview", None)
-                st.session_state["current_page"] = "Dashboard"
+        with col_nav:
+            selected = st.segmented_control(
+                "Navigation",
+                options=PAGES,
+                default=current_page,
+                selection_mode="single",
+                label_visibility="collapsed",
+            )
+            if not selected:
+                selected = current_page
+            if selected != current_page:
+                st.session_state["current_page"] = selected
                 st.rerun()
 
-    st.divider()
+        with col_account:
+            with st.popover(student["name"].split()[0], width="stretch"):
+                st.write(f"**{student['name']}**")
+                st.caption(student["email"])
+                st.divider()
+
+                provider_choice = st.selectbox(
+                    "AI Provider",
+                    options=["auto", "gemini", "groq", "demo"],
+                    index=["auto", "gemini", "groq", "demo"].index(
+                        st.session_state.get(
+                            "pref_provider",
+                            config.AI_PROVIDER
+                            if config.AI_PROVIDER in ["auto", "gemini", "groq", "demo"]
+                            else "auto",
+                        )
+                    ),
+                )
+                st.session_state["pref_provider"] = provider_choice
+
+                st.session_state["runtime_gemini_key"] = st.text_input(
+                    "Gemini API Key (optional)",
+                    type="password",
+                    value=st.session_state.get("runtime_gemini_key", ""),
+                    placeholder="Uses .env if empty",
+                )
+                st.session_state["runtime_groq_key"] = st.text_input(
+                    "Groq API Key (optional)",
+                    type="password",
+                    value=st.session_state.get("runtime_groq_key", ""),
+                    placeholder="Uses .env if empty",
+                )
+
+                st.divider()
+                if st.button("Sign Out", type="secondary", width="stretch"):
+                    st.session_state.pop("student", None)
+                    st.session_state.pop("active_interview", None)
+                    st.session_state["current_page"] = "Dashboard"
+                    st.rerun()
 
     ai_config = resolve_ai_config(
         preferred_provider=st.session_state.get("pref_provider"),
