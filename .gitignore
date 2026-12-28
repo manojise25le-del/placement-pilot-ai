@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Environment variables (never commit real API keys!)
+.env
+
+# SQLite Database & generated reports
+*.db
+*.sqlite
+*.sqlite3
+data/*.db
+exports/*.pdf
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
