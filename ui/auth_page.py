@@ -10,7 +10,7 @@ from utils.auth import validate_registration
 
 def render_auth_page() -> None:
     """Render a clean centered Login and Registration page."""
-    _, center_col, _ = st.columns([1, 1.85, 1])
+    _, center_col, _ = st.columns([1, 2.1, 1])
 
     with center_col:
         st.markdown(
@@ -66,18 +66,18 @@ def render_auth_page() -> None:
                         type="password",
                         placeholder="Choose a password",
                     )
+                    branch = st.text_input("Branch", value="Information Science & Engineering")
                     c1, c2 = st.columns(2)
                     with c1:
-                        branch = st.text_input("Branch", value="Information Science & Engineering")
-                    with c2:
                         academic_year = st.selectbox(
                             "Academic Year",
-                            ["Final Year", "Pre-Final Year", "Second Year", "Recent Graduate"],
+                            ["Final Year", "Third Year", "Second Year", "First Year", "Recent Graduate"],
                         )
-                    experience_level = st.selectbox(
-                        "Experience Level",
-                        ["Fresher", "Fresher (Academic Projects)", "Internship Experience"],
-                    )
+                    with c2:
+                        experience_level = st.selectbox(
+                            "Experience Level",
+                            ["Fresher", "Fresher (Academic Projects)", "Internship Experience"],
+                        )
                     skills = st.text_area(
                         "Technical Skills (comma-separated)",
                         placeholder="Java, Python, SQL, OOP, Data Structures, Git",

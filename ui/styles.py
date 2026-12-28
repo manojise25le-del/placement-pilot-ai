@@ -24,10 +24,11 @@ def inject_custom_css() -> None:
             max-width: 1120px;
         }
 
-        /* Hide noisy default Streamlit chrome */
+        /* Hide noisy default Streamlit chrome & overlapping form enter hints */
         #MainMenu { visibility: hidden; }
         footer { visibility: hidden; }
         [data-testid="stToolbar"] { visibility: hidden; }
+        [data-testid="InputInstructions"] { display: none !important; }
         header[data-testid="stHeader"] {
             background: transparent;
             height: 0.4rem;
