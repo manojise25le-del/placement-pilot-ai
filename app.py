@@ -26,7 +26,7 @@ def _bootstrap_database() -> None:
     """Create SQLite tables and seed default companies and questions once."""
     if not st.session_state.get("db_initialized"):
         init_db()
-        seed_database(include_demo_student=True)
+        seed_database(include_demo_student=False)
         st.session_state["db_initialized"] = True
 
 

@@ -25,11 +25,23 @@ def test_full_streamlit_user_journey(tmp_path: Path, monkeypatch) -> None:
 
     assert any("Login" in str(t.label) for t in at.tabs)
 
-    # Demo Student Login
-    demo_btn = next(b for b in at.button if "Demo Student Login" in b.label)
-    demo_btn.click().run()
+    # Create a student in SQLite, then sign in through the Login form
+    from database.repository import create_student
+    create_student(
+        name="Aarav Sharma",
+        email="aarav@ise.edu",
+        password="password123",
+        skills="Java, Python, SQL, OOP",
+        db_path=test_db,
+    )
+    next(ti for ti in at.text_input if ti.label == "Email" and ti.placeholder == "student@college.edu").set_value(
+        "aarav@ise.edu"
+    )
+    next(ti for ti in at.text_input if ti.label == "Password").set_value("password123")
+    sign_in_btn = next(b for b in at.button if b.label == "Sign In")
+    sign_in_btn.click().run()
     assert not at.exception
-    assert at.session_state["student"]["email"] == "demo.student@placementpilot.ai"
+    assert at.session_state["student"]["email"] == "aarav@ise.edu"
 
     # Dashboard -> navigate via top nav_control to Mock Interview (verifies widget state sync)
     nav_widget = next(b for b in at.button_group if b.key == "nav_control")

@@ -11,7 +11,6 @@ PlacementPilot AI is a beginner-friendly, full-stack Agentic AI web application 
 1. **Student Authentication & Profile Management**
    - Clean registration and login with PBKDF2-HMAC-SHA256 password hashing (never stores plain-text passwords).
    - Stores student name, email, branch, academic year, experience level, and technical skills in SQLite.
-   - Includes a one-click **Quick Demo Student Login** for instant testing and faculty demonstrations.
 
 2. **Company-Specific Interview Setup**
    - Target companies: **TCS, Infosys, Wipro, Accenture, Cognizant, Zoho, Amazon** (stored in SQLite with hiring focus and interview style).

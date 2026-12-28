@@ -49,14 +49,6 @@ def render_auth_page() -> None:
                         else:
                             st.error("Invalid email or password.")
 
-                st.divider()
-                if st.button("Demo Student Login (Aarav Sharma)", type="secondary", width="stretch"):
-                    demo_student = authenticate_student("demo.student@placementpilot.ai", "demo123")
-                    if demo_student:
-                        st.session_state["student"] = demo_student
-                        st.session_state["current_page"] = "Dashboard"
-                        st.rerun()
-
             with tab_register:
                 with st.form("register_form"):
                     name = st.text_input("Full Name", placeholder="e.g., Priya Nair")
